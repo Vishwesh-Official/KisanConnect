@@ -1,5 +1,6 @@
 
 const express = require('express');
+const protect = require('../middleware/authMiddleware');
 const router = express.Router();
 
 const {
@@ -14,3 +15,10 @@ router.post('/register', registerFarmer);
 router.post('/login', loginFarmer);
 
 module.exports = router;
+// Get logged-in farmer's profile
+router.get('/profile', protect, (req, res) => {
+  res.status(200).json({
+    message: 'Farmer profile fetched successfully!',
+    farmer: req.farmer,
+  });
+});
