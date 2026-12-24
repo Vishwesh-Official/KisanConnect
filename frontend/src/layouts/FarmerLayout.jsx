@@ -1,5 +1,5 @@
 
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Home,
   CloudSun,
@@ -9,6 +9,7 @@ import {
   User,
   Bell,
   Search,
+  LogOut,
 } from 'lucide-react';
 
 import './FarmerLayout.css';
@@ -22,6 +23,15 @@ const navigationItems = [
 ];
 
 function FarmerLayout() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    sessionStorage.removeItem('token');
+    sessionStorage.removeItem('farmer');
+
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className="farmer-app">
       <header className="farmer-header">
@@ -31,14 +41,25 @@ function FarmerLayout() {
         </div>
 
         <div className="farmer-header-actions">
-          <button type="button" aria-label="Search">
+          <button type="button" aria-label="Search" title="Search">
             <Search size={21} />
           </button>
-          <button type="button" aria-label="Notifications">
+
+          <button type="button" aria-label="Notifications" title="Notifications">
             <Bell size={21} />
           </button>
-          <button type="button" aria-label="Profile">
+
+          <button type="button" aria-label="Profile" title="Profile">
             <User size={21} />
+          </button>
+
+          <button
+            type="button"
+            aria-label="Logout"
+            title="Logout"
+            onClick={handleLogout}
+          >
+            <LogOut size={21} />
           </button>
         </div>
       </header>
