@@ -46,19 +46,19 @@ const farmerSchema = new mongoose.Schema(
       crops: [String],
     },
 
-    // Language preferences
+    // Language and display preferences
     preferences: {
       displayLanguage: {
         type: String,
-        default: 'English',
+        default: 'en',
       },
       voiceInputLanguage: {
         type: String,
-        default: 'English',
+        default: 'en',
       },
       spokenResponseLanguage: {
         type: String,
-        default: 'English',
+        default: 'en',
       },
       theme: {
         type: String,
@@ -78,6 +78,13 @@ const farmerSchema = new mongoose.Schema(
       },
     },
 
+    // Onboarding status
+    onboardingCompleted: {
+      type: Boolean,
+      default: false,
+    },
+
+    // Account role
     role: {
       type: String,
       default: 'farmer',

@@ -1,5 +1,6 @@
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   UserRound,
   MapPin,
@@ -61,11 +62,82 @@ function Onboarding() {
     voiceEnabled: true,
     notifications: true,
   });
+  const navigate = useNavigate();import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  UserRound,
+  MapPin,
+  Sprout,
+  Languages,
+  Settings,
+  ChevronRight,
+  ChevronLeft,
+} from 'lucide-react';
 
+import './Onboarding.css';
+
+// Available crops
+const cropOptions = [
+  'Rice',
+  'Wheat',
+  'Cotton',
+  'Maize',
+  'Sugarcane',
+  'Chilli',
+  'Turmeric',
+  'Pulses',
+  'Groundnut',
+  'Vegetables',
+  'Fruits',
+  'Other',
+];
+
+// Onboarding steps
+const steps = [
+  { title: 'Personal Details', icon: UserRound },
+  { title: 'Farm Location', icon: MapPin },
+  { title: 'Farm Details', icon: Sprout },
+  { title: 'Languages', icon: Languages },
+  { title: 'Preferences', icon: Settings },
+];
+
+function Onboarding() {
+  const [currentStep, setCurrentStep] = useState(0);
+  const [errors, setErrors] = useState({});
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    village: '',
+    district: '',
+    state: '',
+    pincode: '',
+    landArea: '',
+    landUnit: 'Acres',
+    crops: [],
+    soilType: '',
+    irrigation: '',
+    displayLanguage: 'en',
+    voiceInputLanguage: 'te',
+    voiceOutputLanguage: 'te',
+    theme: 'light',
+    textSize: 'medium',
+    voiceEnabled: true,
+    notifications: true,
+  });
+const navigate = useNavigate();
+const [saving, setSaving] = useState(false);
+const [submitError, setSubmitError] = useState('');
 const updateField = (field, value) => {
   setFormData((previous) => ({
     ...previous,
     [field]: value,
+  }));
+
+  const updateField = (field, value) => {
+    setFormData((previous) => ({
+      ...previous,
+      [field]: value,
   }));
 
   setErrors((previous) => ({
@@ -86,13 +158,84 @@ const updateField = (field, value) => {
       Math.max(previous - 1, 0)
     );
   };
-  const finishOnboarding = () => {
+  
+const finishOnboarding = async () => {
   if (!validateStep()) return;
 
-  alert('Your onboarding setup is complete!');
+  const token = sessionStorage.getItem('token');
 
-  window.location.href = '/dashboard';
+  if (!token) {
+    navigate('/login');
+    return;
+  }
+
+  try {
+    setSaving(true);
+    setSubmitError('');
+
+    const response = await fetch(
+      'http://localhost:5000/api/auth/profile',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+
+          location: {
+            village: formData.village.trim(),
+            district: formData.district.trim(),
+            state: formData.state.trim(),
+            pinCode: formData.pincode.trim(),
+          },
+
+          farm: {
+            landArea: Number(formData.landArea),
+            landUnit: formData.landUnit,
+            soilType: formData.soilType,
+            irrigationType: formData.irrigation,
+            crops: formData.crops,
+          },
+
+          preferences: {
+            displayLanguage: formData.displayLanguage,
+            voiceInputLanguage: formData.voiceInputLanguage,
+            spokenResponseLanguage: formData.voiceOutputLanguage,
+            theme: formData.theme,
+            textSize: formData.textSize,
+            voiceEnabled: formData.voiceEnabled,
+            notificationsEnabled: formData.notifications,
+          },
+        }),
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || 'Unable to save your profile.');
+    }
+
+    sessionStorage.setItem(
+      'farmer',
+      JSON.stringify({
+        ...data.farmer,
+        onboardingCompleted: true,
+      })
+    );
+
+    navigate('/dashboard', { replace: true });
+
+  } catch (error) {
+    setSubmitError(error.message || 'Something went wrong. Please try again.');
+  } finally {
+    setSaving(false);
+  }
 };
+
   const validateStep = () => {
   const newErrors = {};
 

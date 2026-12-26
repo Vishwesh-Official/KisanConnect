@@ -116,7 +116,85 @@ const loginFarmer = async (req, res) => {
   }
 };
 
+// Update the logged-in farmer's onboarding profile
+
+const updateFarmerProfile = async (req, res) => {
+  try {
+    const {
+      name,
+      email,
+      location,
+      farm,
+      preferences,
+    } = req.body;
+
+    const farmer = await Farmer.findById(req.farmer._id);
+
+    if (!farmer) {
+      return res.status(404).json({
+        message: 'Farmer account not found.',
+      });
+    }
+
+    // Update personal details
+    if (name !== undefined) farmer.name = name;
+    if (email !== undefined) farmer.email = email;
+
+    // Update farm location safely
+    if (location) {
+      farmer.location = {
+        ...(farmer.location?.toObject?.() || {}),
+        ...location,
+      };
+    }
+
+    // Update farm details safely
+    if (farm) {
+      farmer.farm = {
+        ...(farmer.farm?.toObject?.() || {}),
+        ...farm,
+      };
+    }
+
+    // Update preferences safely
+    if (preferences) {
+      farmer.preferences = {
+        ...(farmer.preferences?.toObject?.() || {}),
+        ...preferences,
+      };
+    }
+
+    // Mark onboarding as completed
+    farmer.onboardingCompleted = true;
+
+    // Save changes in MongoDB
+    await farmer.save();
+
+    res.status(200).json({
+      message: 'Farmer profile updated successfully!',
+      farmer: {
+        id: farmer._id,
+        name: farmer.name,
+        phone: farmer.phone,
+        email: farmer.email,
+        location: farmer.location,
+        farm: farmer.farm,
+        preferences: farmer.preferences,
+        onboardingCompleted: farmer.onboardingCompleted,
+      },
+    });
+  } catch (error) {
+    console.error('Profile update error:', error.message);
+
+    res.status(500).json({
+      message: 'Profile update failed. Please try again.',
+    });
+  }
+};
+
+
 module.exports = {
   registerFarmer,
   loginFarmer,
+  updateFarmerProfile,
 };
