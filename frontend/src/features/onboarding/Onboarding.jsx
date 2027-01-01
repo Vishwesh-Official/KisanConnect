@@ -39,8 +39,13 @@ const steps = [
 ];
 
 function Onboarding() {
+  const navigate = useNavigate();
+
   const [currentStep, setCurrentStep] = useState(0);
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -62,230 +67,175 @@ function Onboarding() {
     voiceEnabled: true,
     notifications: true,
   });
-  const navigate = useNavigate();import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import {
-  UserRound,
-  MapPin,
-  Sprout,
-  Languages,
-  Settings,
-  ChevronRight,
-  ChevronLeft,
-} from 'lucide-react';
 
-import './Onboarding.css';
-
-// Available crops
-const cropOptions = [
-  'Rice',
-  'Wheat',
-  'Cotton',
-  'Maize',
-  'Sugarcane',
-  'Chilli',
-  'Turmeric',
-  'Pulses',
-  'Groundnut',
-  'Vegetables',
-  'Fruits',
-  'Other',
-];
-
-// Onboarding steps
-const steps = [
-  { title: 'Personal Details', icon: UserRound },
-  { title: 'Farm Location', icon: MapPin },
-  { title: 'Farm Details', icon: Sprout },
-  { title: 'Languages', icon: Languages },
-  { title: 'Preferences', icon: Settings },
-];
-
-function Onboarding() {
-  const [currentStep, setCurrentStep] = useState(0);
-  const [errors, setErrors] = useState({});
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    email: '',
-    village: '',
-    district: '',
-    state: '',
-    pincode: '',
-    landArea: '',
-    landUnit: 'Acres',
-    crops: [],
-    soilType: '',
-    irrigation: '',
-    displayLanguage: 'en',
-    voiceInputLanguage: 'te',
-    voiceOutputLanguage: 'te',
-    theme: 'light',
-    textSize: 'medium',
-    voiceEnabled: true,
-    notifications: true,
-  });
-const navigate = useNavigate();
-const [saving, setSaving] = useState(false);
-const [submitError, setSubmitError] = useState('');
-const updateField = (field, value) => {
-  setFormData((previous) => ({
-    ...previous,
-    [field]: value,
-  }));
-
+  // Update form fields
   const updateField = (field, value) => {
     setFormData((previous) => ({
       ...previous,
       [field]: value,
-  }));
+    }));
 
-  setErrors((previous) => ({
-    ...previous,
-    [field]: '',
-  }));
-};
+    setErrors((previous) => ({
+      ...previous,
+      [field]: '',
+    }));
+  };
+
+  // Move to next step
   const nextStep = () => {
-  if (!validateStep()) return;
+    if (!validateStep()) return;
 
-  setCurrentStep((previous) =>
-    Math.min(previous + 1, steps.length - 1)
-  );
-};
+    setCurrentStep((previous) =>
+      Math.min(previous + 1, steps.length - 1)
+    );
+  };
 
+  // Move to previous step
   const previousStep = () => {
     setCurrentStep((previous) =>
       Math.max(previous - 1, 0)
     );
   };
-  
-const finishOnboarding = async () => {
-  if (!validateStep()) return;
 
-  const token = sessionStorage.getItem('token');
+  // Save onboarding information
+  const finishOnboarding = async () => {
+    if (!validateStep()) return;
 
-  if (!token) {
-    navigate('/login');
-    return;
-  }
+    const token = sessionStorage.getItem('token');
 
-  try {
-    setSaving(true);
-    setSubmitError('');
+    if (!token) {
+      navigate('/login');
+      return;
+    }
 
-    const response = await fetch(
-      'http://localhost:5000/api/auth/profile',
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          name: formData.name.trim(),
-          email: formData.email.trim(),
+    try {
+      setSaving(true);
+      setSubmitError('');
 
-          location: {
-            village: formData.village.trim(),
-            district: formData.district.trim(),
-            state: formData.state.trim(),
-            pinCode: formData.pincode.trim(),
+      const response = await fetch(
+        'http://localhost:5000/api/auth/profile',
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
           },
+          body: JSON.stringify({
+            name: formData.name.trim(),
+            email: formData.email.trim(),
 
-          farm: {
-            landArea: Number(formData.landArea),
-            landUnit: formData.landUnit,
-            soilType: formData.soilType,
-            irrigationType: formData.irrigation,
-            crops: formData.crops,
-          },
+            location: {
+              village: formData.village.trim(),
+              district: formData.district.trim(),
+              state: formData.state.trim(),
+              pinCode: formData.pincode.trim(),
+            },
 
-          preferences: {
-            displayLanguage: formData.displayLanguage,
-            voiceInputLanguage: formData.voiceInputLanguage,
-            spokenResponseLanguage: formData.voiceOutputLanguage,
-            theme: formData.theme,
-            textSize: formData.textSize,
-            voiceEnabled: formData.voiceEnabled,
-            notificationsEnabled: formData.notifications,
-          },
-        }),
+            farm: {
+              landArea: Number(formData.landArea),
+              landUnit: formData.landUnit,
+              soilType: formData.soilType,
+              irrigationType: formData.irrigation,
+              crops: formData.crops,
+            },
+
+            preferences: {
+              displayLanguage: formData.displayLanguage,
+              voiceInputLanguage: formData.voiceInputLanguage,
+              spokenResponseLanguage: formData.voiceOutputLanguage,
+              theme: formData.theme,
+              textSize: formData.textSize,
+              voiceEnabled: formData.voiceEnabled,
+              notificationsEnabled: formData.notifications,
+            },
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || 'Unable to save your profile.'
+        );
       }
-    );
 
-    const data = await response.json();
+      sessionStorage.setItem(
+        'farmer',
+        JSON.stringify({
+          ...data.farmer,
+          onboardingCompleted: true,
+        })
+      );
 
-    if (!response.ok) {
-      throw new Error(data.message || 'Unable to save your profile.');
+      navigate('/dashboard', { replace: true });
+
+    } catch (error) {
+      setSubmitError(
+        error.message || 'Something went wrong. Please try again.'
+      );
+    } finally {
+      setSaving(false);
     }
+  };
 
-    sessionStorage.setItem(
-      'farmer',
-      JSON.stringify({
-        ...data.farmer,
-        onboardingCompleted: true,
-      })
-    );
-
-    navigate('/dashboard', { replace: true });
-
-  } catch (error) {
-    setSubmitError(error.message || 'Something went wrong. Please try again.');
-  } finally {
-    setSaving(false);
-  }
-};
-
+  // Validate current step
   const validateStep = () => {
-  const newErrors = {};
+    const newErrors = {};
 
-  // Personal Details
-  if (currentStep === 0) {
-    if (!formData.name.trim()) {
-      newErrors.name = 'Please enter your full name.';
+    // Personal Details
+    if (currentStep === 0) {
+      if (!formData.name.trim()) {
+        newErrors.name = 'Please enter your full name.';
+      }
+
+      if (!/^[6-9]\d{9}$/.test(formData.phone.trim())) {
+        newErrors.phone =
+          'Enter a valid 10-digit Indian mobile number.';
+      }
     }
 
-    if (!/^[6-9]\d{9}$/.test(formData.phone.trim())) {
-      newErrors.phone = 'Enter a valid 10-digit Indian mobile number.';
+    // Farm Location
+    if (currentStep === 1) {
+      if (!formData.village.trim()) {
+        newErrors.village = 'Please enter your village or town.';
+      }
+
+      if (!formData.district.trim()) {
+        newErrors.district = 'Please enter your district.';
+      }
+
+      if (!formData.state.trim()) {
+        newErrors.state = 'Please enter your state.';
+      }
+
+      if (!/^\d{6}$/.test(formData.pincode.trim())) {
+        newErrors.pincode = 'Enter a valid 6-digit PIN code.';
+      }
     }
-  }
 
-  // Farm Location
-  if (currentStep === 1) {
-    if (!formData.village.trim()) {
-      newErrors.village = 'Please enter your village or town.';
+    // Farm Details
+    if (currentStep === 2) {
+      if (!formData.landArea || Number(formData.landArea) <= 0) {
+        newErrors.landArea = 'Please enter a valid land area.';
+      }
+
+      if (formData.crops.length === 0) {
+        newErrors.crops = 'Please select at least one crop.';
+      }
     }
 
-    if (!formData.district.trim()) {
-      newErrors.district = 'Please enter your district.';
-    }
+    setErrors(newErrors);
 
-    if (!formData.state.trim()) {
-      newErrors.state = 'Please enter your state.';
-    }
+    return Object.keys(newErrors).length === 0;
+  };
 
-    if (!/^\d{6}$/.test(formData.pincode.trim())) {
-      newErrors.pincode = 'Enter a valid 6-digit PIN code.';
-    }
-  }
-// Farm Details validation
-if (currentStep === 2) {
-  if (!formData.landArea || Number(formData.landArea) <= 0) {
-    newErrors.landArea = 'Please enter a valid land area.';
-  }
-
-  if (formData.crops.length === 0) {
-    newErrors.crops = 'Please select at least one crop.';
-  }
-}
-  setErrors(newErrors);
-
-  return Object.keys(newErrors).length === 0;
-};
   const progress = ((currentStep + 1) / steps.length) * 100;
 
   return (
     <div className="onboarding-page">
+
+      {/* Header */}
       <header className="onboarding-header">
         <div className="onboarding-brand">
           <Sprout size={25} />
@@ -298,6 +248,8 @@ if (currentStep === 2) {
       </header>
 
       <main className="onboarding-container">
+
+        {/* Introduction */}
         <div className="onboarding-intro">
           <p>LET'S SET UP YOUR FARMER PROFILE</p>
           <h1>Welcome to KisanConnect</h1>
@@ -307,6 +259,7 @@ if (currentStep === 2) {
           </span>
         </div>
 
+        {/* Progress Bar */}
         <div className="onboarding-progress">
           <div
             className="onboarding-progress-fill"
@@ -314,6 +267,7 @@ if (currentStep === 2) {
           />
         </div>
 
+        {/* Steps */}
         <div className="onboarding-steps">
           {steps.map((step, index) => {
             const Icon = step.icon;
@@ -335,7 +289,9 @@ if (currentStep === 2) {
           })}
         </div>
 
+        {/* Form Card */}
         <section className="onboarding-form-card">
+
           <div className="onboarding-form-heading">
             <h2>{steps[currentStep].title}</h2>
 
@@ -372,9 +328,12 @@ if (currentStep === 2) {
                     updateField('name', e.target.value)
                   }
                 />
+
                 {errors.name && (
-                 <p className="onboarding-error">{errors.name}</p>
-                 )}
+                  <p className="onboarding-error">
+                    {errors.name}
+                  </p>
+                )}
 
                 <label htmlFor="farmer-phone">Phone Number</label>
                 <input
@@ -386,9 +345,12 @@ if (currentStep === 2) {
                     updateField('phone', e.target.value)
                   }
                 />
+
                 {errors.phone && (
-                 <p className="onboarding-error">{errors.phone}</p>
-                 )}
+                  <p className="onboarding-error">
+                    {errors.phone}
+                  </p>
+                )}
 
                 <label htmlFor="farmer-email">
                   Email Address (Optional)
@@ -418,9 +380,12 @@ if (currentStep === 2) {
                     updateField('village', e.target.value)
                   }
                 />
+
                 {errors.village && (
-  <p className="onboarding-error">{errors.village}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.village}
+                  </p>
+                )}
 
                 <label htmlFor="district">District</label>
                 <input
@@ -432,9 +397,12 @@ if (currentStep === 2) {
                     updateField('district', e.target.value)
                   }
                 />
+
                 {errors.district && (
-  <p className="onboarding-error">{errors.district}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.district}
+                  </p>
+                )}
 
                 <label htmlFor="state">State</label>
                 <input
@@ -446,9 +414,12 @@ if (currentStep === 2) {
                     updateField('state', e.target.value)
                   }
                 />
+
                 {errors.state && (
-  <p className="onboarding-error">{errors.state}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.state}
+                  </p>
+                )}
 
                 <label htmlFor="pincode">PIN Code</label>
                 <input
@@ -461,9 +432,12 @@ if (currentStep === 2) {
                     updateField('pincode', e.target.value)
                   }
                 />
+
                 {errors.pincode && (
-  <p className="onboarding-error">{errors.pincode}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.pincode}
+                  </p>
+                )}
               </div>
             )}
 
@@ -481,9 +455,12 @@ if (currentStep === 2) {
                     updateField('landArea', e.target.value)
                   }
                 />
+
                 {errors.landArea && (
-  <p className="onboarding-error">{errors.landArea}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.landArea}
+                  </p>
+                )}
 
                 <label htmlFor="land-unit">
                   Measurement Unit
@@ -563,9 +540,12 @@ if (currentStep === 2) {
                     </label>
                   ))}
                 </div>
+
                 {errors.crops && (
-  <p className="onboarding-error">{errors.crops}</p>
-)}
+                  <p className="onboarding-error">
+                    {errors.crops}
+                  </p>
+                )}
               </div>
             )}
 
@@ -677,36 +657,45 @@ if (currentStep === 2) {
 
           {/* NAVIGATION BUTTONS */}
           <div className="onboarding-actions">
-  <button
-    type="button"
-    className="onboarding-back"
-    onClick={previousStep}
-    disabled={currentStep === 0}
-  >
-    <ChevronLeft size={18} />
-    Back
-  </button>
+            <button
+              type="button"
+              className="onboarding-back"
+              onClick={previousStep}
+              disabled={currentStep === 0 || saving}
+            >
+              <ChevronLeft size={18} />
+              Back
+            </button>
 
-  {currentStep === steps.length - 1 ? (
-    <button
-      type="button"
-      className="onboarding-next"
-      onClick={finishOnboarding}
-    >
-      Finish Setup
-      <ChevronRight size={18} />
-    </button>
-  ) : (
-    <button
-      type="button"
-      className="onboarding-next"
-      onClick={nextStep}
-    >
-      Next
-      <ChevronRight size={18} />
-    </button>
-  )}
-</div>
+            {currentStep === steps.length - 1 ? (
+              <button
+                type="button"
+                className="onboarding-next"
+                onClick={finishOnboarding}
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Finish Setup'}
+                {!saving && <ChevronRight size={18} />}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="onboarding-next"
+                onClick={nextStep}
+                disabled={saving}
+              >
+                Next
+                <ChevronRight size={18} />
+              </button>
+            )}
+          </div>
+
+          {submitError && (
+            <p className="onboarding-error" role="alert">
+              {submitError}
+            </p>
+          )}
+
         </section>
       </main>
     </div>

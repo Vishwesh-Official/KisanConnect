@@ -1,4 +1,4 @@
-
+import { Link } from 'react-router-dom'
 import '../App.css'
 
 const features = [
@@ -91,9 +91,9 @@ function Home() {
           <a href="#contact">Contact</a>
         </div>
 
-        <button className="login-btn" type="button">
-          Login
-        </button>
+        <Link to="/login" className="login-btn">
+  Login
+</Link>
       </nav>
 
       <main>
@@ -115,9 +115,9 @@ function Home() {
             </p>
 
             <div className="hero-buttons">
-              <button className="primary-btn" type="button">
-                Get Started
-              </button>
+              <Link to="/register" className="primary-btn">
+  Get Started
+</Link>
 
               <a className="secondary-btn" href="#features">
                 Explore Features
